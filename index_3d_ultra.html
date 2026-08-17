@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Entrenador 3D de Blackjack: animación Pixar-style, asesor matemático y conteo Hi-Lo">
+<title>Proyecto Ícaro — Entrenador 3D de Blackjack Ultra Profesional</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+    :root {
+        --dark-bg: #0a0e27;
+        --card-bg: #111d3a;
+        --accent: #00d9ff;
+        --accent-warm: #ff6b35;
+        --success: #00ff88;
+        --danger: #ff1744;
+        --warning: #ffd700;
+        --text-primary: #ffffff;
+        --text-secondary: #8899aa;
+        --border: #1a2847;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        font-family: 'Inter', -apple-system, sans-serif;
+    }
+
+    body {
+        background: linear-gradient(135deg, var(--dark-bg) 0%, #0f1436 100%);
+        color: var(--text-primary);
+        overflow: hidden;
+    }
+
+    #canvas3d {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+    .hud {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .hud-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 24px 40px;
+        background: linear-gradient(180deg, rgba(10, 14, 39, 0.95) 0%, transparent 100%);
+        pointer-events: auto;
+    }
+
+    .logo-section {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .logo {
+        font-size: 1.8rem;
+        font-weight: 900;
+        background: linear-gradient(135deg, var(--accent) 0%, #00b8d4 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin: 0;
+        letter-spacing: -1px;
+    }
+
+    .subtitle {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .capital-display {
+        display: flex;
+        gap: 24px;
+        align-items: center;
+    }
+
+    .capital-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .capital-label {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 4px;
+    }
+
+    .capital-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        font-family: 'Courier New', monospace;
+    }
+
+    .capital-value.success { color: var(--success); }
+    .capital-value.warning { color: var(--warning); }
+    .capital-value.danger { color: var(--danger); }
+
+    .hud-middle {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 60px;
+        padding: 40px;
+        pointer-events: none;
+    }
+
+    .advisor-box {
+        background: rgba(15, 20, 54, 0.85);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 217, 255, 0.3);
+        border-radius: 16px;
+        padding: 24px;
+        max-width: 380px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+        pointer-events: auto;
+    }
+
+    .advisor-title {
+        font-size: 0.85rem;
+        color: var(--accent-warm);
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 12px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .advisor-title::before {
+        content: '⚡';
+    }
+
+    .advisor-text {
+        font-size: 0.95rem;
+        line-height: 1.7;
+        color: var(--text-primary);
+        margin-bottom: 12px;
+    }
+
+    .strategy-tip {
+        background: rgba(0, 217, 255, 0.1);
+        border-left: 3px solid var(--accent);
+        padding: 12px;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        color: #a0d8ff;
+    }
+
+    .counters-box {
+        background: rgba(15, 20, 54, 0.85);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(0, 217, 255, 0.3);
+        border-radius: 16px;
+        padding: 24px;
+        min-width: 280px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+        pointer-events: auto;
+    }
+
+    .counter-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .counter-tile {
+        background: rgba(0, 217, 255, 0.08);
+        border: 1px solid rgba(0, 217, 255, 0.2);
+        border-radius: 8px;
+        padding: 12px;
+        text-align: center;
+    }
+
+    .counter-value {
+        font-size: 1.8rem;
+        font-weight: 900;
+        font-family: 'Courier New', monospace;
+        color: var(--accent);
+        margin: 4px 0;
+    }
+
+    .counter-label {
+        font-size: 0.65rem;
+        color: var(--text-secondary);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+    }
+
+    .hud-bottom {
+        padding: 24px 40px;
+        background: linear-gradient(180deg, transparent 0%, rgba(10, 14, 39, 0.95) 100%);
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        pointer-events: auto;
+    }
+
+    button {
+        padding: 14px 24px;
+        border: none;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-family: inherit;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--accent) 0%, #00b8d4 100%);
+        color: var(--dark-bg);
+        padding: 16px 40px;
+        font-size: 1rem;
+        box-shadow: 0 0 30px rgba(0, 217, 255, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+        box-shadow: 0 0 50px rgba(0, 217, 255, 0.5);
+        transform: translateY(-2px);
+    }
+
+    .btn-action {
+        background: rgba(0, 217, 255, 0.15);
+        color: var(--accent);
+        border: 1px solid var(--accent);
+    }
+
+    .btn-action:hover:not(:disabled) {
+        background: var(--accent);
+        color: var(--dark-bg);
+        box-shadow: 0 0 20px rgba(0, 217, 255, 0.3);
+    }
+
+    button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+    }
+
+    .stats-bar {
+        display: flex;
+        gap: 20px;
+        font-size: 0.85rem;
+    }
+
+    .stat-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--text-secondary);
+    }
+
+    .stat-value {
+        color: var(--accent);
+        font-weight: 700;
+        font-family: 'Courier New', monospace;
+    }
+
+    @media (max-width: 1200px) {
+        .hud-middle {
+            gap: 30px;
+            padding: 20px;
+        }
+        .advisor-box, .counters-box {
+            max-width: 100%;
+            min-width: auto;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .hud-middle {
+            flex-direction: column;
+            gap: 20px;
+        }
+        .hud-bottom {
+            flex-wrap: wrap;
+        }
+        button {
+            flex: 1;
+            min-width: 120px;
+        }
+    }
+
+    .loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: var(--accent);
+        font-size: 1.2rem;
+        z-index: 1000;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="canvas3d"></canvas>
+
+<div class="loading" id="loading">Inicializando motor 3D Pixar...</div>
+
+<div class="hud">
+    <!-- TOP HUD -->
+    <div class="hud-top">
+        <div class="logo-section">
+            <h1 class="logo">PROYECTO ÍCARO</h1>
+            <p class="subtitle">Entrenador 3D Ultra Profesional</p>
+        </div>
+        <div class="capital-display">
+            <div class="capital-item">
+                <div class="capital-label">Bankroll</div>
+                <div class="capital-value success" id="bankrollDisplay">$10000</div>
+            </div>
+            <div class="capital-item">
+                <div class="capital-label">Apuesta</div>
+                <div class="capital-value warning" id="betDisplay">$0</div>
+            </div>
+            <div class="capital-item">
+                <div class="capital-label">Ganancia</div>
+                <div class="capital-value" id="sessionDisplay">$0</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MIDDLE HUD (Advisor & Counters) -->
+    <div class="hud-middle">
+        <div class="advisor-box">
+            <div class="advisor-title">Análisis Matemático en Vivo</div>
+            <div class="advisor-text" id="advisorText">Configura el escenario y toca "Repartir Mano" para comenzar. Las manos del crupier se animan en tiempo real.</div>
+            <div class="strategy-tip" id="strategyTip" style="display: none;"></div>
+        </div>
+        <div class="counters-box">
+            <div class="counter-grid">
+                <div class="counter-tile">
+                    <div class="counter-label">Cuenta Corriente</div>
+                    <div class="counter-value" id="runningCountDisplay">0</div>
+                </div>
+                <div class="counter-tile">
+                    <div class="counter-label">Cuenta Real</div>
+                    <div class="counter-value" id="trueCountDisplay">0.0</div>
+                </div>
+                <div class="counter-tile">
+                    <div class="counter-label">Mazos Restantes</div>
+                    <div class="counter-value" id="decksDisplay">6.0</div>
+                </div>
+                <div class="counter-tile">
+                    <div class="counter-label">Manos Jugadas</div>
+                    <div class="counter-value" id="handsDisplay">0</div>
+                </div>
+            </div>
+            <select id="deckSelect" style="width: 100%; padding: 10px; background: rgba(0, 217, 255, 0.1); border: 1px solid rgba(0, 217, 255, 0.3); border-radius: 6px; color: var(--text-primary); cursor: pointer; font-family: inherit;">
+                <option value="1">1 Mazo (Favorable)</option>
+                <option value="2">2 Mazos</option>
+                <option value="6" selected>6 Mazos (Estándar Vegas)</option>
+                <option value="8">8 Mazos (Altas Apuestas)</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- BOTTOM HUD (Controls & Stats) -->
+    <div class="hud-bottom">
+        <button class="btn-primary" id="dealBtn" onclick="dealHand()">🎴 REPARTIR MANO</button>
+        <button class="btn-action" id="hitBtn" onclick="playerHit()" disabled>PEDIR</button>
+        <button class="btn-action" id="standBtn" onclick="playerStand()" disabled>PLANTARSE</button>
+        <button class="btn-action" id="doubleBtn" onclick="playerDouble()" disabled>DOBLAR</button>
+        <button class="btn-action" id="splitBtn" onclick="playerSplit()" disabled>DIVIDIR</button>
+        <button class="btn-action" onclick="resetGame()" style="background: rgba(255, 23, 68, 0.15); border-color: var(--danger); color: var(--danger);">REINICIAR</button>
+        <div class="stats-bar">
+            <div class="stat-item">Precisión: <span class="stat-value" id="accuracyDisplay">100%</span></div>
+            <div class="stat-item">ROI: <span class="stat-value" id="roiDisplay">+0.0%</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ===== THREE.JS SETUP =====
+let scene, camera, renderer;
+let dealerHand = null, playerHand = null;
+let dealerArm = null;
+let animationQueue = [];
+
+function initThreeJS() {
+    const canvas = document.getElementById('canvas3d');
+    
+    // Scene
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0e27);
+    scene.fog = new THREE.Fog(0x0a0e27, 1000, 100);
+    
+    // Camera
+    camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+    camera.position.set(0, 1.5, 4);
+    camera.lookAt(0, 0.5, 0);
+    
+    // Renderer
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+    renderer.setPixelRatio(window.devicePixelRatio);
+    
+    // Lighting (Pixar-style cinematography)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+    scene.add(ambientLight);
+    
+    // Key light (warm, left)
+    const keyLight = new THREE.DirectionalLight(0xffd700, 0.8);
+    keyLight.position.set(-5, 4, 5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 50;
+    scene.add(keyLight);
+    
+    // Fill light (cool, right)
+    const fillLight = new THREE.DirectionalLight(0x00d9ff, 0.5);
+    fillLight.position.set(5, 3, -5);
+    scene.add(fillLight);
+    
+    // Back light (rim light)
+    const rimLight = new THREE.DirectionalLight(0xff6b35, 0.4);
+    rimLight.position.set(0, 5, -8);
+    scene.add(rimLight);
+    
+    // Point light for glow
+    const pointLight = new THREE.PointLight(0x00d9ff, 0.8);
+    pointLight.position.set(0, 2, 2);
+    scene.add(pointLight);
+    
+    // Table
+    createTable();
+    
+    // Dealer arm
+    createDealerArm();
+    
+    // Slot para cartas
+    createCardSlots();
+    
+    document.getElementById('loading').style.display = 'none';
+    
+    // Animar
+    animate();
+    
+    // Resize
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+}
+
+function createTable() {
+    // Table felt
+    const feltGeometry = new THREE.PlaneGeometry(10, 6);
+    const feltMaterial = new THREE.MeshStandardMaterial({
+        color: 0x0d3a2b,
+        metalness: 0.1,
+        roughness: 0.8,
+        emissive: 0x001a14,
+    });
+    const felt = new THREE.Mesh(feltGeometry, feltMaterial);
+    felt.rotation.x = -Math.PI / 2.5;
+    felt.castShadow = true;
+    felt.receiveShadow = true;
+    scene.add(felt);
+    
+    // Table wood edge
+    const edgeGeometry = new THREE.BoxGeometry(10.4, 0.3, 6.4);
+    const edgeMaterial = new THREE.MeshStandardMaterial({
+        color: 0x3d2817,
+        metalness: 0.3,
+        roughness: 0.7,
+    });
+    const edge = new THREE.Mesh(edgeGeometry, edgeMaterial);
+    edge.position.y = -0.15;
+    edge.castShadow = true;
+    edge.receiveShadow = true;
+    scene.add(edge);
+}
+
+function createDealerArm() {
+    const armGroup = new THREE.Group();
+    
+    // Shoulder/Torso
+    const torsoGeometry = new THREE.CylinderGeometry(0.3, 0.25, 0.6, 16);
+    const skinMaterial = new THREE.MeshStandardMaterial({
+        color: 0xd4a574,
+        metalness: 0,
+        roughness: 0.9,
+    });
+    const torso = new THREE.Mesh(torsoGeometry, skinMaterial);
+    torso.position.y = 0.3;
+    torso.castShadow = true;
+    torso.receiveShadow = true;
+    armGroup.add(torso);
+    
+    // Upper arm
+    const upperArmGeometry = new THREE.CylinderGeometry(0.12, 0.1, 0.6, 16);
+    const upperArm = new THREE.Mesh(upperArmGeometry, skinMaterial);
+    upperArm.position.set(-0.3, 0.5, 0);
+    upperArm.castShadow = true;
+    upperArm.receiveShadow = true;
+    armGroup.add(upperArm);
+    
+    // Lower arm
+    const lowerArmGeometry = new THREE.CylinderGeometry(0.08, 0.08, 0.7, 16);
+    const lowerArm = new THREE.Mesh(lowerArmGeometry, skinMaterial);
+    lowerArm.position.set(-0.5, -0.2, 0);
+    lowerArm.castShadow = true;
+    lowerArm.receiveShadow = true;
+    armGroup.add(lowerArm);
+    
+    // Hand
+    const handGeometry = new THREE.BoxGeometry(0.15, 0.12, 0.25);
+    const hand = new THREE.Mesh(handGeometry, skinMaterial);
+    hand.position.set(-0.6, -0.7, 0);
+    hand.castShadow = true;
+    hand.receiveShadow = true;
+    armGroup.add(hand);
+    
+    armGroup.position.set(-2, 1.2, -1);
+    scene.add(armGroup);
+    
+    dealerArm = {
+        group: armGroup,
+        torso: torso,
+        upperArm: upperArm,
+        lowerArm: lowerArm,
+        hand: hand,
+        initialRotation: 0
+    };
+}
+
+function createCardSlots() {
+    // Marcadores donde caerán las cartas (solo visuales)
+    dealerHand = new THREE.Group();
+    dealerHand.position.set(-1, 1.5, -2);
+    scene.add(dealerHand);
+    
+    playerHand = new THREE.Group();
+    playerHand.position.set(1, 0.5, 0);
+    scene.add(playerHand);
+}
+
+function createCard(cardName, isRed = false) {
+    const cardGroup = new THREE.Group();
+    
+    // Carta (frente)
+    const cardGeometry = new THREE.BoxGeometry(0.5, 0.7, 0.02);
+    const cardMaterial = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        metalness: 0.1,
+        roughness: 0.5,
+    });
+    const cardMesh = new THREE.Mesh(cardGeometry, cardMaterial);
+    cardMesh.castShadow = true;
+    cardMesh.receiveShadow = true;
+    cardGroup.add(cardMesh);
+    
+    // Valor (canvas texture simplificado)
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 350;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = isRed ? '#cc0000' : '#000000';
+    ctx.font = 'bold 80px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(cardName, 128, 80);
+    ctx.font = 'bold 60px Arial';
+    ctx.fillText('♠', 128, 270);
+    
+    const texture = new THREE.CanvasTexture(canvas);
+    const textMaterial = new THREE.MeshStandardMaterial({ map: texture });
+    const textMesh = new THREE.Mesh(cardGeometry, textMaterial);
+    textMesh.position.z = 0.01;
+    cardGroup.add(textMesh);
+    
+    cardGroup.castShadow = true;
+    cardGroup.receiveShadow = true;
+    
+    return cardGroup;
+}
+
+function dealCardAnimation(targetGroup, cardName, isRed, fromArm = true) {
+    const card = createCard(cardName, isRed);
+    
+    if (fromArm && dealerArm) {
+        card.position.copy(dealerArm.hand.getWorldPosition(new THREE.Vector3()));
+        card.scale.set(0.3, 0.3, 1);
+    } else {
+        card.position.set(Math.random() * 2 - 1, 3, Math.random() * 2 - 1);
+    }
+    
+    scene.add(card);
+    
+    const targetPos = new THREE.Vector3();
+    targetGroup.getWorldPosition(targetPos);
+    targetPos.y += (targetGroup.children.length * 0.1);
+    
+    const startPos = card.position.clone();
+    const duration = 0.8;
+    let elapsed = 0;
+    
+    const animate = () => {
+        elapsed += 0.016;
+        const t = Math.min(elapsed / duration, 1);
+        const easeT = t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+        
+        card.position.lerpVectors(startPos, targetPos, easeT);
+        card.rotation.z += 0.15;
+        card.scale.lerp(new THREE.Vector3(1, 1, 1), easeT);
+        card.position.y -= Math.sin(t * Math.PI) * 0.3;
+        
+        if (t >= 1) {
+            targetGroup.add(card);
+            scene.remove(card);
+        } else {
+            animationQueue.push(animate);
+        }
+    };
+    
+    animationQueue.push(animate);
+}
+
+function dealerArmAnimation() {
+    if (!dealerArm) return;
+    
+    const initialRotZ = dealerArm.upperArm.rotation.z;
+    const duration = 1;
+    let elapsed = 0;
+    
+    const animate = () => {
+        elapsed += 0.016;
+        const t = Math.min(elapsed / duration, 1);
+        
+        dealerArm.upperArm.rotation.z = initialRotZ + Math.sin(t * Math.PI) * 0.6;
+        dealerArm.lowerArm.rotation.x = Math.sin(t * Math.PI) * 0.3;
+        
+        if (t < 1) {
+            animationQueue.push(animate);
+        }
+    };
+    
+    animationQueue.push(animate);
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    
+    // Process animation queue
+    const newQueue = [];
+    for (let anim of animationQueue) {
+        anim();
+    }
+    
+    renderer.render(scene, camera);
+}
+
+// ===== GAME STATE =====
+const state = {
+    bankroll: 10000,
+    baseBet: 100,
+    currentBet: 0,
+    sessionNet: 0,
+    shoe: [],
+    playerHand: [],
+    dealerHand: [],
+    isHandActive: false,
+    runningCount: 0,
+    cardsDealt: 0,
+    totalCards: 0,
+    selectedDecks: 6,
+    handsPlayed: 0,
+    correctMoves: 0,
+    totalMoves: 0,
+    capitalRisked: 0
+};
+
+const SUITS = ['♥', '♦', '♣', '♠'];
+const CARDS = [
+    { name: '2', val: 2, count: 1 }, { name: '3', val: 3, count: 1 },
+    { name: '4', val: 4, count: 1 }, { name: '5', val: 5, count: 1 },
+    { name: '6', val: 6, count: 1 }, { name: '7', val: 7, count: 0 },
+    { name: '8', val: 8, count: 0 }, { name: '9', val: 9, count: 0 },
+    { name: '10', val: 10, count: -1 }, { name: 'J', val: 10, count: -1 },
+    { name: 'Q', val: 10, count: -1 }, { name: 'K', val: 10, count: -1 },
+    { name: 'A', val: 11, count: -1 }
+];
+
+// ===== GAME LOGIC =====
+function setupShoe() {
+    state.selectedDecks = parseInt(document.getElementById('deckSelect').value);
+    state.shoe = [];
+    for (let i = 0; i < state.selectedDecks; i++) {
+        for (let suit of SUITS) {
+            for (let card of CARDS) {
+                state.shoe.push({ ...card, suit, isRed: suit === '♥' || suit === '♦' });
+            }
+        }
+    }
+    state.totalCards = state.shoe.length;
+    state.cardsDealt = 0;
+    state.runningCount = 0;
+    shuffleShoe();
+    updateUI();
+}
+
+function shuffleShoe() {
+    for (let i = state.shoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.shoe[i], state.shoe[j]] = [state.shoe[j], state.shoe[i]];
+    }
+}
+
+function drawCard(countIt = true) {
+    if (state.shoe.length < 15) {
+        setupShoe();
+    }
+    const card = state.shoe.pop();
+    state.cardsDealt++;
+    if (countIt) state.runningCount += card.count;
+    updateUI();
+    return card;
+}
+
+function calcHandValue(hand) {
+    let score = 0, aces = 0;
+    for (let card of hand) {
+        score += card.val;
+        if (card.name === 'A') aces++;
+    }
+    while (score > 21 && aces > 0) {
+        score -= 10; aces--;
+    }
+    return score;
+}
+
+function isSoftHand(hand) {
+    let score = 0, aces = 0;
+    for (let card of hand) {
+        score += card.val;
+        if (card.name === 'A') aces++;
+    }
+    while (score > 21 && aces > 0) {
+        score -= 10; aces--;
+    }
+    return aces > 0 && score <= 21;
+}
+
+function getOptimalMove() {
+    const playerScore = calcHandValue(state.playerHand);
+    const isSoft = isSoftHand(state.playerHand);
+    const dealerUp = state.dealerHand[0].val;
+    
+    if (state.playerHand.length === 2 && state.playerHand[0].name === state.playerHand[1].name) {
+        const pair = state.playerHand[0].name;
+        if (pair === 'A' || pair === '8') return 'SPLIT';
+        if (['10', 'J', 'Q', 'K'].includes(pair)) return 'STAND';
+        if (pair === '9' && ![7, 10, 11].includes(dealerUp)) return 'SPLIT';
+        if (['7', '3', '2'].includes(pair) && dealerUp <= 7) return 'SPLIT';
+        if (pair === '6' && dealerUp <= 6) return 'SPLIT';
+        if (pair === '4' && [5, 6].includes(dealerUp)) return 'SPLIT';
+    }
+    
+    if (isSoft) {
+        if (playerScore >= 19) return 'STAND';
+        if (playerScore === 18) {
+            if (dealerUp >= 3 && dealerUp <= 6) return 'DOUBLE';
+            if (dealerUp >= 9) return 'HIT';
+            return 'STAND';
+        }
+        if (dealerUp >= 5 && dealerUp <= 6) return 'DOUBLE';
+        return 'HIT';
+    }
+    
+    if (playerScore >= 17) return 'STAND';
+    if (playerScore <= 8) return 'HIT';
+    if (playerScore === 11) return 'DOUBLE';
+    if (playerScore === 10 && dealerUp < 10) return 'DOUBLE';
+    if (playerScore === 9 && dealerUp >= 3 && dealerUp <= 6) return 'DOUBLE';
+    if (playerScore >= 12 && playerScore <= 16) {
+        if (dealerUp <= 6) return 'STAND';
+        return 'HIT';
+    }
+    return 'HIT';
+}
+
+function dealHand() {
+    if (state.bankroll < 1) return;
+    
+    state.currentBet = Math.min(state.baseBet, state.bankroll * 0.12);
+    state.bankroll -= state.currentBet;
+    state.capitalRisked += state.currentBet;
+    state.isHandActive = true;
+    
+    state.playerHand = [drawCard(true), drawCard(true)];
+    state.dealerHand = [drawCard(true), drawCard(false)];
+    
+    // Animar reparto
+    dealerArmAnimation();
+    setTimeout(() => dealCardAnimation(dealerHand, state.dealerHand[0].name, state.dealerHand[0].isRed), 100);
+    setTimeout(() => dealCardAnimation(playerHand, state.playerHand[0].name, state.playerHand[0].isRed), 400);
+    setTimeout(() => dealCardAnimation(dealerHand, state.dealerHand[1].name, state.dealerHand[1].isRed), 600);
+    setTimeout(() => dealCardAnimation(playerHand, state.playerHand[1].name, state.playerHand[1].isRed), 900);
+    
+    updateUI();
+    updateButtons();
+    
+    if (calcHandValue(state.playerHand) === 21) {
+        setTimeout(() => {
+            document.getElementById('advisorText').textContent = '✨ ¡BLACKJACK! Ventaja inmediata explotada.';
+            finishHand();
+        }, 1200);
+    } else {
+        setTimeout(() => {
+            const optimal = getOptimalMove();
+            document.getElementById('advisorText').textContent = `Próximo movimiento óptimo: ${optimal}`;
+            document.getElementById('strategyTip').textContent = getStrategyExplanation();
+            document.getElementById('strategyTip').style.display = 'block';
+        }, 1200);
+    }
+}
+
+function getStrategyExplanation() {
+    const optimal = getOptimalMove();
+    const playerScore = calcHandValue(state.playerHand);
+    const dealerUp = state.dealerHand[0].val;
+    
+    const explanations = {
+        'HIT': `Pedir es óptimo. Con ${playerScore} vs ${dealerUp} del crupier, tu EV es positivo.`,
+        'STAND': `Plantarse es correcto. Tu ${playerScore} es favorablemente posicionado.`,
+        'DOUBLE': `Doblar maximiza tu ganancia esperada en este escenario.`,
+        'SPLIT': `Dividir pares es estrategia básica comprobada.`
+    };
+    
+    return explanations[optimal] || "Analizando...";
+}
+
+function playerHit() {
+    state.totalMoves++;
+    const optimal = getOptimalMove();
+    if (optimal === 'HIT') state.correctMoves++;
+    
+    state.playerHand.push(drawCard(true));
+    dealerArmAnimation();
+    setTimeout(() => dealCardAnimation(playerHand, state.playerHand[state.playerHand.length - 1].name, state.playerHand[state.playerHand.length - 1].isRed), 100);
+    
+    setTimeout(() => {
+        updateUI();
+        if (calcHandValue(state.playerHand) > 21) {
+            document.getElementById('advisorText').textContent = '❌ Bust. Excediste 21 puntos.';
+            finishHand();
+        } else {
+            updateButtons();
+        }
+    }, 500);
+}
+
+function playerStand() {
+    document.getElementById('advisorText').textContent = '📊 Evaluando resultado...';
+    setTimeout(finishHand, 500);
+}
+
+function playerDouble() {
+    state.bankroll -= state.currentBet;
+    state.capitalRisked += state.currentBet;
+    state.currentBet *= 2;
+    
+    state.playerHand.push(drawCard(true));
+    dealerArmAnimation();
+    setTimeout(() => dealCardAnimation(playerHand, state.playerHand[state.playerHand.length - 1].name, state.playerHand[state.playerHand.length - 1].isRed), 100);
+    
+    setTimeout(() => {
+        updateUI();
+        finishHand();
+    }, 500);
+}
+
+function playerSplit() {
+    state.bankroll -= state.currentBet;
+    state.capitalRisked += state.currentBet;
+    document.getElementById('advisorText').textContent = '✂️ División de pares: Rama primaria iniciada.';
+    state.playerHand = [state.playerHand[0], drawCard(true)];
+    updateUI();
+    updateButtons();
+}
+
+function finishHand() {
+    state.isHandActive = false;
+    state.runningCount += state.dealerHand[1].count;
+    
+    while (calcHandValue(state.dealerHand) < 17) {
+        state.dealerHand.push(drawCard(true));
+        dealCardAnimation(dealerHand, state.dealerHand[state.dealerHand.length - 1].name, state.dealerHand[state.dealerHand.length - 1].isRed);
+    }
+    
+    const playerScore = calcHandValue(state.playerHand);
+    const dealerScore = calcHandValue(state.dealerHand);
+    state.handsPlayed++;
+    
+    let payout = 0, message = '';
+    if (playerScore > 21) {
+        message = '❌ Bust: Excediste 21.';
+    } else if (dealerScore > 21) {
+        message = '✅ Victoria: Crupier excedió 21.';
+        payout = state.currentBet * 2;
+    } else if (playerScore > dealerScore) {
+        message = '✅ Victoria: Mejor puntaje.';
+        payout = playerScore === 21 && state.playerHand.length === 2 ? state.currentBet * 2.5 : state.currentBet * 2;
+    } else if (playerScore < dealerScore) {
+        message = '❌ Pérdida: Crupier gana.';
+    } else {
+        message = '➖ Empate (Push).';
+        payout = state.currentBet;
+    }
+    
+    state.bankroll += payout;
+    const netHand = payout - state.currentBet;
+    state.sessionNet += netHand;
+    
+    document.getElementById('advisorText').textContent = `${message} Tú ${playerScore} vs Crupier ${dealerScore}. (${netHand >= 0 ? '+' : ''}$${netHand})`;
+    
+    updateUI();
+    updateButtons();
+}
+
+function updateUI() {
+    const decksLeft = Math.max(0.2, (state.totalCards - state.cardsDealt) / 52);
+    const trueCount = state.runningCount / decksLeft;
+    
+    document.getElementById('bankrollDisplay').textContent = '$' + Math.floor(state.bankroll);
+    document.getElementById('betDisplay').textContent = '$' + state.currentBet;
+    document.getElementById('sessionDisplay').textContent = (state.sessionNet >= 0 ? '+' : '') + '$' + state.sessionNet;
+    
+    document.getElementById('runningCountDisplay').textContent = (state.runningCount > 0 ? '+' : '') + state.runningCount;
+    document.getElementById('trueCountDisplay').textContent = (trueCount > 0 ? '+' : '') + trueCount.toFixed(1);
+    document.getElementById('decksDisplay').textContent = decksLeft.toFixed(1);
+    document.getElementById('handsDisplay').textContent = state.handsPlayed;
+    
+    const accuracy = state.totalMoves === 0 ? 100 : Math.round((state.correctMoves / state.totalMoves) * 100);
+    document.getElementById('accuracyDisplay').textContent = accuracy + '%';
+    
+    const roi = state.capitalRisked === 0 ? 0 : ((state.sessionNet / state.capitalRisked) * 100).toFixed(1);
+    document.getElementById('roiDisplay').textContent = (roi >= 0 ? '+' : '') + roi + '%';
+}
+
+function updateButtons() {
+    document.getElementById('dealBtn').disabled = state.isHandActive;
+    document.getElementById('hitBtn').disabled = !state.isHandActive;
+    document.getElementById('standBtn').disabled = !state.isHandActive;
+    document.getElementById('doubleBtn').disabled = !state.isHandActive || state.playerHand.length !== 2 || state.bankroll < state.currentBet;
+    const canSplit = state.isHandActive && state.playerHand.length === 2 && state.playerHand[0].name === state.playerHand[1].name && state.bankroll >= state.currentBet;
+    document.getElementById('splitBtn').disabled = !canSplit;
+}
+
+function resetGame() {
+    state.bankroll = 10000;
+    state.sessionNet = 0;
+    state.handsPlayed = 0;
+    state.correctMoves = 0;
+    state.totalMoves = 0;
+    state.capitalRisked = 0;
+    state.playerHand = [];
+    state.dealerHand = [];
+    state.isHandActive = false;
+    
+    while (dealerHand.children.length > 0) dealerHand.remove(dealerHand.children[0]);
+    while (playerHand.children.length > 0) playerHand.remove(playerHand.children[0]);
+    
+    setupShoe();
+    updateUI();
+    updateButtons();
+    document.getElementById('advisorText').textContent = '🔄 Sesión reiniciada. ¡Nuevas manos aguardan!';
+}
+
+// Iniciar
+document.getElementById('deckSelect').addEventListener('change', setupShoe);
+setupShoe();
+initThreeJS();
+</script>
+
+</body>
+</html>
