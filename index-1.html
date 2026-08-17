@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Simulador y entrenador de blackjack con conteo de cartas Hi-Lo y estrategia básica matemática. Practica gratis con saldo virtual.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♠</text></svg>">
+<title>Proyecto Ícaro - Protocolo Quantum Edge v4.0 Ultimate</title>
+<style>
+    :root {
+        --bg-color: #040711;
+        --card-bg: #0c111e;
+        --accent-color: #00ffcc;
+        --text-color: #ffffff;
+        --text-muted: #627289;
+        --danger: #ff2a4b;
+        --success: #00ff66;
+        --warning: #f1c40f;
+        --border: #172135;
+        --table-green: radial-gradient(circle, #0c3e25 0%, #031c10 100%);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        background-color: var(--bg-color);
+        color: var(--text-color);
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    header {
+        text-align: center;
+        margin-bottom: 20px;
+        width: 100%;
+        max-width: 1400px;
+    }
+
+    h1 {
+        color: var(--accent-color);
+        margin: 0;
+        font-size: 2.4rem;
+        letter-spacing: 4px;
+        text-shadow: 0 0 15px rgba(0,255,204,0.4);
+        font-weight: 800;
+    }
+
+    p.subtitle {
+        color: var(--text-muted);
+        margin: 6px 0 0 0;
+        font-size: 0.9rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-weight: 600;
+    }
+
+    .container {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 20px;
+        max-width: 1400px;
+        width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+        .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+        background-color: var(--card-bg);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 22px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .full-width { grid-column: span 2; }
+    @media (max-width: 1100px) { .full-width { grid-column: span 1; } }
+
+    h2 {
+        margin-top: 0;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+        color: var(--accent-color);
+        font-size: 1.25rem;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+    }
+
+    .capital-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+    }
+
+    @media (max-width: 650px) { .capital-grid { grid-template-columns: 1fr 1fr; } }
+
+    .cap-card {
+        background: #060912;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cap-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 3px; height: 100%;
+        background: var(--border);
+    }
+    .cap-card.green::before { background: var(--success); }
+    .cap-card.blue::before { background: #0099ff; }
+
+    .cap-title { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+    .cap-digit { font-size: 1.4rem; font-weight: bold; margin-top: 6px; letter-spacing: 0.5px; }
+    .cap-digit.green { color: var(--success); }
+    .cap-digit.blue { color: #0099ff; }
+
+    .table-area {
+        background: var(--table-green);
+        border: 6px solid #2e1e11;
+        border-radius: 14px;
+        padding: 20px;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: inset 0 0 60px rgba(0,0,0,0.95), 0 8px 20px rgba(0,0,0,0.5);
+        margin-top: 6px;
+    }
+
+    .table-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        min-height: 105px;
+        flex-wrap: wrap;
+    }
+
+    .table-label {
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        color: rgba(255,255,255,0.6);
+        width: 85px;
+        background: rgba(0,0,0,0.5);
+        padding: 6px;
+        border-radius: 5px;
+        text-align: center;
+        border: 1px solid rgba(255,255,255,0.1);
+        letter-spacing: 0.5px;
+        flex-shrink: 0;
+    }
+
+    .cards-sandbox { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; flex: 1; }
+
+    .bj-card {
+        width: 58px;
+        height: 84px;
+        background-color: #ffffff;
+        border-radius: 6px;
+        color: #111;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 6px;
+        font-weight: 900;
+        font-size: 1.1rem;
+        box-shadow: 4px 4px 12px rgba(0,0,0,0.6);
+        position: relative;
+        user-select: none;
+        animation: cardDealAnimation 0.28s cubic-bezier(0.18, 0.89, 0.32, 1.28) both;
+        flex-shrink: 0;
+    }
+
+    @keyframes cardDealAnimation {
+        from { transform: translateY(-60px) rotate(-15deg); opacity: 0; }
+        to { transform: translateY(0) rotate(0); opacity: 1; }
+    }
+
+    .bj-card.red { color: #cc0000; }
+    .bj-card.hidden {
+        background: repeating-linear-gradient(135deg, #a31010, #a31010 9px, #750707 9px, #750707 18px);
+        border: 2px solid #ffffff;
+        color: transparent;
+        box-shadow: 2px 2px 8px rgba(0,0,0,0.5);
+    }
+
+    .points-badge { background-color: rgba(0,0,0,0.8); color: #fff; padding: 4px 9px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; margin-left: auto; border: 1px solid rgba(255,255,255,0.15); flex-shrink: 0; }
+
+    .actions-layout { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 20px; }
+    @media (max-width: 650px) { .actions-layout { grid-template-columns: repeat(2, 1fr); } #actionDeal { grid-column: span 2; } }
+
+    button {
+        background-color: #172033;
+        color: var(--text-color);
+        border: 1px solid #293754;
+        padding: 14px 8px;
+        font-size: 0.9rem;
+        font-weight: 700;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-family: inherit;
+    }
+
+    button:hover:not(:disabled) { background-color: var(--accent-color); color: #040711; box-shadow: 0 0 14px var(--accent-color); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.3; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+    #actionDeal { background-color: #00b377; color: #fff; border: none; }
+    #actionDeal:hover:not(:disabled) { background-color: var(--accent-color); color: #040711; box-shadow: 0 0 15px var(--accent-color); }
+
+    .btn-h { border-color: var(--success); }
+    .btn-h:hover:not(:disabled) { background-color: var(--success) !important; color: #000 !important; box-shadow: 0 0 14px var(--success) !important; }
+
+    .btn-s { border-color: var(--warning); }
+    .btn-s:hover:not(:disabled) { background-color: var(--warning) !important; color: #000 !important; box-shadow: 0 0 14px var(--warning) !important; }
+
+    .analytics-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+    .analytic-tile { background: #060912; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+    .analytic-digit { font-size: 1.6rem; font-weight: 800; letter-spacing: 0.5px; margin-bottom: 4px; }
+
+    .stats-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: center; }
+    .stats-table th { color: var(--text-muted); font-weight: 600; padding-bottom: 8px; border-bottom: 1px solid var(--border); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; }
+    .stats-table td { padding: 10px 0; font-weight: 700; font-size: 1.3rem; }
+
+    .feedback-container {
+        padding: 15px;
+        background-color: #050811;
+        border-left: 4px solid var(--accent-color);
+        border-radius: 4px;
+        min-height: 44px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+    .fb-success { border-left-color: var(--success); color: #b3ffd1; background-color: rgba(0, 255, 102, 0.03); }
+    .fb-failed { border-left-color: var(--danger); color: #ffb3be; background-color: rgba(255, 42, 75, 0.03); }
+
+    .terminal-box {
+        background-color: #03050a;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 12px;
+        height: 105px;
+        overflow-y: auto;
+        font-family: 'Consolas', 'Courier New', monospace;
+        font-size: 0.8rem;
+        color: #8da2bd;
+        margin-top: 12px;
+        line-height: 1.5;
+    }
+
+    .audio-toggle-zone {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #060912;
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        gap: 12px;
+    }
+
+    .switch { position: relative; display: inline-block; width: 44px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #172033; border: 1px solid var(--border); transition: .3s; border-radius: 22px; }
+    .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .slider { background-color: var(--accent-color); }
+    input:checked + .slider:before { transform: translateX(22px); background-color: #040711; }
+
+    .sub-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+        margin-top: 18px;
+        margin-bottom: 8px;
+    }
+
+    .select-input {
+        width: 100%;
+        padding: 12px;
+        background: #060912;
+        color: var(--text-color);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        font-family: inherit;
+        cursor: pointer;
+    }
+    .select-input:focus { outline: none; border-color: var(--accent-color); }
+
+    .sub-header {
+        font-size: 0.85rem;
+        margin: 18px 0 0 0;
+        border: none;
+        padding-bottom: 0;
+        color: var(--accent-color);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .reset-btn { margin-top: auto; padding-top: 14px; width: 100%; border-color: var(--danger); }
+    .reset-btn:hover:not(:disabled) { background-color: var(--danger) !important; color: #fff !important; box-shadow: 0 0 14px var(--danger) !important; }
+
+    footer {
+        max-width: 1400px;
+        width: 100%;
+        text-align: center;
+        margin-top: 24px;
+        padding: 16px 20px;
+        color: var(--text-muted);
+        font-size: 0.78rem;
+        line-height: 1.6;
+        border-top: 1px solid var(--border);
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>PROYECTO ÍCARO</h1>
+    <p class="subtitle">Protocolo Quantum Edge v4.0 Ultimate</p>
+</header>
+
+<div class="container">
+
+    <div class="card full-width">
+        <h2>Consola Ejecutiva de Capitalización</h2>
+        <div class="capital-grid">
+            <div class="cap-card green">
+                <div class="cap-title">Fondo Corporativo (Bankroll)</div>
+                <div class="cap-digit green" id="uxBankroll">$10000</div>
+            </div>
+            <div class="cap-card">
+                <div class="cap-title">Unidad Base de Riesgo (1%)</div>
+                <div class="cap-digit" id="uxBaseBet">$100</div>
+            </div>
+            <div class="cap-card blue">
+                <div class="cap-title">Apuesta en Tránsito</div>
+                <div class="cap-digit blue" id="uxCurrentBet">$0</div>
+            </div>
+            <div class="cap-card">
+                <div class="cap-title">Rendimiento de Sesión</div>
+                <div class="cap-digit" id="uxSessionNet">$0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Mesa Virtual</h2>
+        <div class="table-area">
+            <div class="table-row">
+                <div class="table-label">Crupier</div>
+                <div class="cards-sandbox" id="nodeDealerCards"></div>
+                <div class="points-badge" id="uxDealerScore">Puntos: 0</div>
+            </div>
+            <div class="table-row">
+                <div class="table-label">Operador (Tú)</div>
+                <div class="cards-sandbox" id="nodePlayerCards"></div>
+                <div class="points-badge" id="uxPlayerScore">Puntos: 0</div>
+            </div>
+        </div>
+        <div class="actions-layout">
+            <button type="button" id="actionDeal" onclick="coreTriggerNewHand()">Repartir Mano</button>
+            <button type="button" id="actionHit" class="btn-h" onclick="coreExecutePlayerAction('HIT')" disabled>Pedir</button>
+            <button type="button" id="actionStand" class="btn-s" onclick="coreExecutePlayerAction('STAND')" disabled>Plantarse</button>
+            <button type="button" id="actionDouble" onclick="coreExecutePlayerAction('DOUBLE')" disabled>Doblar</button>
+            <button type="button" id="actionSplit" onclick="coreExecutePlayerAction('SPLIT')" disabled>Dividir</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Monitoreo Cuántico de Flujo</h2>
+        <div class="analytics-row">
+            <div class="analytic-tile">
+                <div class="analytic-digit" id="uxRunningCount">0</div>
+                <div class="cap-title">Cuenta Corriente</div>
+            </div>
+            <div class="analytic-tile">
+                <div class="analytic-digit" id="uxTrueCount">0.0</div>
+                <div class="cap-title">Cuenta Real</div>
+            </div>
+            <div class="analytic-tile">
+                <div class="analytic-digit" id="uxDecksRemaining">6.0</div>
+                <div class="cap-title">Mazos Útiles</div>
+            </div>
+        </div>
+        <div class="sub-label">Configuración de Zapata</div>
+        <select id="selectShoeSize" class="select-input" onchange="coreSetupShoe()">
+            <option value="1">Zapata Simple: 1 Mazo</option>
+            <option value="2">Zapata Doble: 2 Mazos</option>
+            <option value="6" selected>Zapata Industrial: 6 Mazos (Regulación Vegas)</option>
+            <option value="8">Zapata Masiva: 8 Mazos (Altas Apuestas)</option>
+        </select>
+    </div>
+
+    <div class="card">
+        <h2>Asistente de Estrategia</h2>
+        <div class="feedback-container" id="uxAuditorFeedback">Sincronización completa. Configura el mazo de cartas de la zapata y haz clic en "Repartir Mano" para arrancar el protocolo.</div>
+        <div class="sub-header">Bitácora Táctica en Tiempo Real</div>
+        <div class="terminal-box" id="uxTerminalLogs">&gt; [SYSTEM]: Núcleo Quantum Edge v4.0 inicializado correctamente.<br>&gt; [SYSTEM]: Alianza Hombre-Máquina establecida de forma segura.</div>
+    </div>
+
+    <div class="card">
+        <h2>Configuración del Sistema</h2>
+        <div class="audio-toggle-zone">
+            <span>Alertas Auditivas del Sistema (Audio Sintético)</span>
+            <label class="switch">
+                <input type="checkbox" id="checkAudioSync" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        <button type="button" class="reset-btn" onclick="coreSystemHardReset()">Forzar Reinicio del Núcleo</button>
+    </div>
+
+    <div class="card full-width">
+        <h2>Auditoría de Rendimiento</h2>
+        <table class="stats-table">
+            <thead>
+                <tr><th>Manos Jugadas</th><th>Precisión Táctica</th><th>ROI de Sesión</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td id="uxStatHands">0</td>
+                    <td id="uxStatAccuracy">100%</td>
+                    <td id="uxStatROI">+0.0%</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<footer>
+    Simulador educativo con saldo virtual para practicar estrategia básica y conteo Hi-Lo. No está conectado a ningún casino real y no garantiza ganancias: la varianza del blackjack es alta incluso jugando de forma óptima. Contar cartas de memoria es legal, pero usar un dispositivo (como este sitio) en una mesa física para contar se considera trampa en la mayoría de jurisdicciones.
+</footer>
+
+<script>
+// --- ARQUITECTURA E INFRAESTRUCTURA DE DATOS ---
+let stateBankroll = 10000;
+let stateBaseBet = 100;
+let stateCurrentBet = 0;
+let stateSessionNet = 0;
+let trackingRunningCount = 0;
+let trackingCardsDealt = 0;
+let trackingTotalCards = 0;
+let configSelectedDecks = 6;
+let memoryShoe = [];
+let memoryPlayerHand = [];
+let memoryDealerHand = [];
+let stateIsHandActive = false;
+
+let auditTotalHandsPlayed = 0;
+let auditCorrectMoves = 0;
+let auditTotalMoves = 0;
+let auditTotalCapitalRisked = 0;
+
+const DECK_SUITS = ['♥', '♦', '♣', '♠'];
+const CARD_DICTIONARY = [
+    { name: '2', val: 2, countWeight: 1 }, { name: '3', val: 3, countWeight: 1 },
+    { name: '4', val: 4, countWeight: 1 }, { name: '5', val: 5, countWeight: 1 },
+    { name: '6', val: 6, countWeight: 1 }, { name: '7', val: 7, countWeight: 0 },
+    { name: '8', val: 8, countWeight: 0 }, { name: '9', val: 9, countWeight: 0 },
+    { name: '10', val: 10, countWeight: -1 }, { name: 'J', val: 10, countWeight: -1 },
+    { name: 'Q', val: 10, countWeight: -1 }, { name: 'K', val: 10, countWeight: -1 },
+    { name: 'A', val: 11, countWeight: -1 }
+];
+
+// --- SÍNTESIS DE AUDIO SIN APIS EXTERNAS ---
+function audioTriggerBeep(type) {
+    if (!document.getElementById('checkAudioSync').checked) return;
+    try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        if (type === 'SUCCESS') {
+            oscillator.type = 'sine'; oscillator.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.12);
+        } else if (type === 'ALERT_HIGH') {
+            oscillator.type = 'triangle'; oscillator.frequency.setValueAtTime(587.33, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.25);
+        } else if (type === 'ERROR') {
+            oscillator.type = 'sawtooth'; oscillator.frequency.setValueAtTime(180, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+            oscillator.start(); oscillator.stop(audioCtx.currentTime + 0.3);
+        }
+    } catch (e) { console.log("Audio temporalmente bloqueado por políticas del navegador."); }
+}
+
+// --- GENERACIÓN Y GESTIÓN DE ZAPATA ---
+function coreSetupShoe() {
+    configSelectedDecks = parseInt(document.getElementById('selectShoeSize').value);
+    memoryShoe = [];
+    for (let i = 0; i < configSelectedDecks; i++) {
+        for (let suit of DECK_SUITS) {
+            for (let card of CARD_DICTIONARY) {
+                memoryShoe.push({ ...card, suit: suit, isRed: (suit === '♥' || suit === '♦') });
+            }
+        }
+    }
+    trackingTotalCards = memoryShoe.length;
+    trackingCardsDealt = 0;
+    trackingRunningCount = 0;
+    coreShuffleShoe();
+    uiRefreshCounters();
+    terminalWriteLog(`Zapata reconstruida con ${configSelectedDecks} mazos (${trackingTotalCards} unidades). Barajado seguro ejecutado.`);
+}
+
+function coreShuffleShoe() {
+    for (let i = memoryShoe.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [memoryShoe[i], memoryShoe[j]] = [memoryShoe[j], memoryShoe[i]];
+    }
+}
+
+function coreDrawSingleCard(trackWeight = true) {
+    if (memoryShoe.length < 15) {
+        coreSetupShoe();
+        terminalWriteLog("[SISTEMA]: Umbral de seguridad del mazo alcanzado. Rebarajando de forma automática.");
+    }
+    const card = memoryShoe.pop();
+    trackingCardsDealt++;
+    if (trackWeight) {
+        trackingRunningCount += card.countWeight;
+    }
+    uiRefreshCounters();
+    return card;
+}
+
+function uiRefreshCounters() {
+    const decksRemaining = Math.max(0.2, (trackingTotalCards - trackingCardsDealt) / 52);
+    const trueCount = trackingRunningCount / decksRemaining;
+    document.getElementById('uxRunningCount').innerText = (trackingRunningCount > 0 ? '+' : '') + trackingRunningCount;
+    document.getElementById('uxDecksRemaining').innerText = decksRemaining.toFixed(1);
+    document.getElementById('uxTrueCount').innerText = (trueCount > 0 ? '+' : '') + trueCount.toFixed(1);
+    const display = document.getElementById('uxRunningCount');
+    if (trackingRunningCount > 0) display.style.color = 'var(--success)';
+    else if (trackingRunningCount < 0) display.style.color = 'var(--danger)';
+    else display.style.color = 'var(--text-color)';
+}
+
+// --- MODELADO DE APUESTA SEGÚN TRUE COUNT ---
+function coreCalculateQuantumOptimalBet() {
+    const decksRemaining = Math.max(0.2, (trackingTotalCards - trackingCardsDealt) / 52);
+    const trueCountFloor = Math.floor(trackingRunningCount / decksRemaining);
+    if (trueCountFloor <= 1) {
+        return stateBaseBet;
+    } else {
+        const betMultiplier = 1 + (trueCountFloor - 1);
+        const plannedBet = stateBaseBet * betMultiplier;
+        return Math.min(plannedBet, stateBankroll * 0.12);
+    }
+}
+
+function coreCalculateHandValue(hand) {
+    let score = 0; let acesCount = 0;
+    for (let card of hand) {
+        score += card.val;
+        if (card.name === 'A') acesCount++;
+    }
+    while (score > 21 && acesCount > 0) {
+        score -= 10; acesCount--;
+    }
+    return score;
+}
+
+function coreIsSoftHand(hand) {
+    let score = 0; let acesCount = 0;
+    for (let card of hand) {
+        score += card.val;
+        if (card.name === 'A') acesCount++;
+    }
+    while (score > 21 && acesCount > 0) {
+        score -= 10; acesCount--;
+    }
+    return acesCount > 0 && score <= 21;
+}
+
+// --- CONTROL DE JUEGO ---
+function coreTriggerNewHand() {
+    if (stateBankroll < 1) {
+        setAuditorFeedback("fb-failed", "⚠️ Fondo Corporativo agotado. Usa «Forzar Reinicio del Núcleo» para reiniciar la sesión.");
+        return;
+    }
+    stateCurrentBet = coreCalculateQuantumOptimalBet();
+    if (stateCurrentBet > stateBankroll) {
+        terminalWriteLog("[ALERTA]: Capital insuficiente para la apuesta proyectada. Ajustando al saldo restante.");
+        stateCurrentBet = stateBankroll;
+    }
+    stateBankroll -= stateCurrentBet;
+    auditTotalCapitalRisked += stateCurrentBet;
+    uiUpdateFinancials();
+    stateIsHandActive = true;
+    memoryPlayerHand = [coreDrawSingleCard(true), coreDrawSingleCard(true)];
+    memoryDealerHand = [coreDrawSingleCard(true), coreDrawSingleCard(false)];
+    const decksRemaining = Math.max(0.2, (trackingTotalCards - trackingCardsDealt) / 52);
+    if ((trackingRunningCount / decksRemaining) >= 2) {
+        audioTriggerBeep('ALERT_HIGH');
+    }
+    terminalWriteLog(`[MANO #${auditTotalHandsPlayed + 1}]: Apuesta de $${stateCurrentBet} justificada matemáticamente.`);
+    uiRenderBoard();
+    uiEvaluateControlButtons();
+    const currentPlayerScore = coreCalculateHandValue(memoryPlayerHand);
+    if (currentPlayerScore === 21) {
+        setAuditorFeedback("fb-success", "✨ ¡BLACKJACK! Ventaja explotada con éxito en la distribución inicial.");
+        coreFinishActiveHand();
+    } else {
+        setAuditorFeedback("", "Mano en desarrollo. Ejecuta la orden correspondiente basada en el manual táctico.");
+    }
+}
+
+function uiEvaluateControlButtons() {
+    document.getElementById('actionDeal').disabled = stateIsHandActive;
+    document.getElementById('actionHit').disabled = !stateIsHandActive;
+    document.getElementById('actionStand').disabled = !stateIsHandActive;
+    document.getElementById('actionDouble').disabled = !stateIsHandActive || memoryPlayerHand.length !== 2 || stateBankroll < stateCurrentBet;
+    const pairMatch = memoryPlayerHand.length === 2 && memoryPlayerHand[0].name === memoryPlayerHand[1].name && stateBankroll >= stateCurrentBet;
+    document.getElementById('actionSplit').disabled = !stateIsHandActive || !pairMatch;
+    document.getElementById('selectShoeSize').disabled = stateIsHandActive;
+}
+
+// --- MOTOR DE ESTRATEGIA BÁSICA (óptimo matemático real) ---
+function coreGetAbsoluteMathematicalOptimum() {
+    const currentScore = coreCalculateHandValue(memoryPlayerHand);
+    const softStatus = coreIsSoftHand(memoryPlayerHand);
+    const dealerUpcardValue = memoryDealerHand[0].val;
+    const pairStatus = memoryPlayerHand.length === 2 && memoryPlayerHand[0].name === memoryPlayerHand[1].name;
+
+    if (pairStatus) {
+        const pairToken = memoryPlayerHand[0].name;
+        if (pairToken === 'A' || pairToken === '8') return 'SPLIT';
+        if (['10', 'J', 'Q', 'K'].includes(pairToken)) return 'STAND';
+        if (pairToken === '9' && ![7, 10, 11].includes(dealerUpcardValue)) return 'SPLIT';
+        if (['7', '3', '2'].includes(pairToken) && dealerUpcardValue <= 7) return 'SPLIT';
+        if (pairToken === '6' && dealerUpcardValue <= 6) return 'SPLIT';
+        if (pairToken === '4' && [5, 6].includes(dealerUpcardValue)) return 'SPLIT';
+        // El par de 5 (=10) nunca se divide: sigue como mano dura de 10 más abajo.
+    }
+
+    if (softStatus) {
+        if (currentScore >= 19) return 'STAND';
+        if (currentScore === 18) {
+            if (dealerUpcardValue >= 3 && dealerUpcardValue <= 6) return 'DOUBLE';
+            if (dealerUpcardValue >= 9) return 'HIT';
+            return 'STAND';
+        }
+        if (currentScore === 17) {
+            if (dealerUpcardValue >= 3 && dealerUpcardValue <= 6) return 'DOUBLE';
+            return 'HIT';
+        }
+        if (currentScore === 15 || currentScore === 16) {
+            if (dealerUpcardValue >= 4 && dealerUpcardValue <= 6) return 'DOUBLE';
+            return 'HIT';
+        }
+        if (dealerUpcardValue >= 5 && dealerUpcardValue <= 6) return 'DOUBLE';
+        return 'HIT';
+    } else {
+        if (currentScore >= 17) return 'STAND';
+        if (currentScore <= 8) return 'HIT';
+        if (currentScore === 11) return 'DOUBLE';
+        if (currentScore === 10 && dealerUpcardValue < 10) return 'DOUBLE';
+        if (currentScore === 9 && dealerUpcardValue >= 3 && dealerUpcardValue <= 6) return 'DOUBLE';
+        if (currentScore === 12) {
+            if (dealerUpcardValue >= 4 && dealerUpcardValue <= 6) return 'STAND';
+            return 'HIT';
+        }
+        if (currentScore >= 13 && currentScore <= 16) {
+            if (dealerUpcardValue <= 6) return 'STAND';
+            return 'HIT';
+        }
+        return 'HIT';
+    }
+}
+
+function coreExecutePlayerAction(executedAction) {
+    if (!stateIsHandActive) return;
+    auditTotalMoves++;
+    const computedOptimum = coreGetAbsoluteMathematicalOptimum();
+    let actionIsCorrect = (executedAction === computedOptimum);
+    if (computedOptimum === 'DOUBLE' && executedAction === 'HIT') actionIsCorrect = true;
+
+    if (actionIsCorrect) {
+        auditCorrectMoves++;
+        audioTriggerBeep('SUCCESS');
+        setAuditorFeedback("fb-success", `✔️ <strong>Sincronía Confirmada:</strong> Ejecutaste ${executedAction}. Movimiento alineado con las probabilidades.`);
+    } else {
+        audioTriggerBeep('ERROR');
+        setAuditorFeedback("fb-failed", `⚠️ <strong>Desviación Táctica:</strong> Ejecutaste ${executedAction}. El protocolo exigía: ${computedOptimum}.`);
+    }
+
+    if (executedAction === 'HIT') {
+        memoryPlayerHand.push(coreDrawSingleCard(true));
+        uiRenderBoard();
+        if (coreCalculateHandValue(memoryPlayerHand) > 21) {
+            terminalWriteLog("[OPERATIVO]: El operador excedió los 21 puntos (Bust).");
+            coreFinishActiveHand();
+        } else {
+            uiEvaluateControlButtons();
+        }
+    } else if (executedAction === 'STAND') {
+        coreFinishActiveHand();
+    } else if (executedAction === 'DOUBLE') {
+        stateBankroll -= stateCurrentBet;
+        auditTotalCapitalRisked += stateCurrentBet;
+        stateCurrentBet *= 2;
+        uiUpdateFinancials();
+        memoryPlayerHand.push(coreDrawSingleCard(true));
+        uiRenderBoard();
+        terminalWriteLog(`[OPERATIVO]: Apuesta duplicada a $${stateCurrentBet}.`);
+        coreFinishActiveHand();
+    } else if (executedAction === 'SPLIT') {
+        stateBankroll -= stateCurrentBet;
+        auditTotalCapitalRisked += stateCurrentBet;
+        uiUpdateFinancials();
+        terminalWriteLog("[OPERATIVO]: División de par completada. Se juega la rama primaria.");
+        memoryPlayerHand = [memoryPlayerHand[0], coreDrawSingleCard(true)];
+        uiRenderBoard();
+        uiEvaluateControlButtons();
+    }
+    uiUpdateStatsDisplay();
+}
+
+function coreFinishActiveHand() {
+    stateIsHandActive = false;
+    trackingRunningCount += memoryDealerHand[1].countWeight;
+    uiRefreshCounters();
+    while (coreCalculateHandValue(memoryDealerHand) < 17) {
+        memoryDealerHand.push(coreDrawSingleCard(true));
+    }
+    uiRenderBoard(false);
+    uiEvaluateControlButtons();
+    const finalPlayerScore = coreCalculateHandValue(memoryPlayerHand);
+    const finalDealerScore = coreCalculateHandValue(memoryDealerHand);
+    auditTotalHandsPlayed++;
+    let dynamicPayout = 0;
+    let logOutcomeMessage = "";
+
+    if (finalPlayerScore > 21) {
+        logOutcomeMessage = "Pérdida por exceso de puntuación.";
+        dynamicPayout = 0;
+    } else if (finalDealerScore > 21) {
+        logOutcomeMessage = "¡Victoria! La casa excedió los 21 puntos.";
+        dynamicPayout = stateCurrentBet * 2;
+    } else if (finalPlayerScore > finalDealerScore) {
+        if (finalPlayerScore === 21 && memoryPlayerHand.length === 2) {
+            logOutcomeMessage = "¡Blackjack pagado 3:2!";
+            dynamicPayout = stateCurrentBet * 2.5;
+        } else {
+            logOutcomeMessage = "¡Victoria por puntaje superior al crupier!";
+            dynamicPayout = stateCurrentBet * 2;
+        }
+    } else if (finalPlayerScore < finalDealerScore) {
+        logOutcomeMessage = "Pérdida frente a la casa.";
+        dynamicPayout = 0;
+    } else {
+        logOutcomeMessage = "Empate técnico (Push). Retorno íntegro de la apuesta.";
+        dynamicPayout = stateCurrentBet;
+    }
+
+    stateBankroll += dynamicPayout;
+    const handNetBalance = dynamicPayout - stateCurrentBet;
+    stateSessionNet += handNetBalance;
+    uiUpdateFinancials();
+    uiUpdateStatsDisplay();
+
+    const cachedFeedbackHtml = document.getElementById('uxAuditorFeedback').innerHTML;
+    document.getElementById('uxAuditorFeedback').innerHTML = cachedFeedbackHtml + `<br><strong>Balance de Mano:</strong> ${logOutcomeMessage} (${handNetBalance >= 0 ? '+' : ''}$${handNetBalance})`;
+    terminalWriteLog(`[MANO TERMINADA]: Operador ${finalPlayerScore} | Crupier ${finalDealerScore}. Variación neta: $${handNetBalance}`);
+}
+
+// --- RENDERIZADO VISUAL ---
+function renderCardTemplateHTML(cardObject, isHidden = false) {
+    if (isHidden) return `<div class="bj-card hidden"></div>`;
+    const cssStyleColor = cardObject.isRed ? 'red' : '';
+    return `<div class="bj-card ${cssStyleColor}">
+        <div>${cardObject.name}</div>
+        <div style="align-self:center; font-size:1.4rem;">${cardObject.suit}</div>
+        <div style="align-self:flex-end; transform:rotate(180deg);">${cardObject.name}</div>
+    </div>`;
+}
+
+function uiRenderBoard(maskDealerCard = true) {
+    const dealerContainer = document.getElementById('nodeDealerCards');
+    const playerContainer = document.getElementById('nodePlayerCards');
+    playerContainer.innerHTML = memoryPlayerHand.map(card => renderCardTemplateHTML(card)).join('');
+    if (stateIsHandActive && maskDealerCard) {
+        dealerContainer.innerHTML = renderCardTemplateHTML(memoryDealerHand[0]) + renderCardTemplateHTML({}, true);
+        document.getElementById('uxDealerScore').innerText = `Puntos: ${memoryDealerHand[0].val}`;
+    } else {
+        dealerContainer.innerHTML = memoryDealerHand.map(card => renderCardTemplateHTML(card)).join('');
+        document.getElementById('uxDealerScore').innerText = `Puntos: ${coreCalculateHandValue(memoryDealerHand)}`;
+    }
+    document.getElementById('uxPlayerScore').innerText = `Puntos: ${coreCalculateHandValue(memoryPlayerHand)}`;
+}
+
+function uiUpdateFinancials() {
+    document.getElementById('uxBankroll').innerText = `$${Math.floor(stateBankroll)}`;
+    document.getElementById('uxCurrentBet').innerText = `$${stateCurrentBet}`;
+    const sessionLabel = document.getElementById('uxSessionNet');
+    sessionLabel.innerText = (stateSessionNet >= 0 ? '+' : '') + `$${stateSessionNet}`;
+    sessionLabel.style.color = stateSessionNet >= 0 ? 'var(--success)' : 'var(--danger)';
+}
+
+function uiUpdateStatsDisplay() {
+    document.getElementById('uxStatHands').innerText = auditTotalHandsPlayed;
+    const computedAccuracy = auditTotalMoves === 0 ? 100 : Math.round((auditCorrectMoves / auditTotalMoves) * 100);
+    const accuracyLabel = document.getElementById('uxStatAccuracy');
+    accuracyLabel.innerText = `${computedAccuracy}%`;
+    accuracyLabel.style.color = computedAccuracy >= 93 ? 'var(--success)' : (computedAccuracy >= 78 ? 'var(--warning)' : 'var(--danger)');
+    const computedROI = auditTotalCapitalRisked === 0 ? "0.0" : ((stateSessionNet / auditTotalCapitalRisked) * 100).toFixed(1);
+    const roiLabel = document.getElementById('uxStatROI');
+    roiLabel.innerText = `${parseFloat(computedROI) >= 0 ? '+' : ''}${computedROI}%`;
+    roiLabel.style.color = parseFloat(computedROI) >= 0 ? 'var(--success)' : 'var(--danger)';
+}
+
+function setAuditorFeedback(cssClassName, outputMessageHTML) {
+    const targetPanel = document.getElementById('uxAuditorFeedback');
+    targetPanel.className = "feedback-container " + cssClassName;
+    targetPanel.innerHTML = outputMessageHTML;
+}
+
+function terminalWriteLog(logMessage) {
+    const terminal = document.getElementById('uxTerminalLogs');
+    terminal.innerHTML += `<br>&gt; ${logMessage}`;
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function coreSystemHardReset() {
+    stateBankroll = 10000;
+    stateCurrentBet = 0;
+    stateSessionNet = 0;
+    auditTotalHandsPlayed = 0;
+    auditCorrectMoves = 0;
+    auditTotalMoves = 0;
+    auditTotalCapitalRisked = 0;
+    stateIsHandActive = false;
+    memoryPlayerHand = [];
+    memoryDealerHand = [];
+    document.getElementById('nodeDealerCards').innerHTML = '';
+    document.getElementById('nodePlayerCards').innerHTML = '';
+    document.getElementById('uxDealerScore').innerText = 'Puntos: 0';
+    document.getElementById('uxPlayerScore').innerText = 'Puntos: 0';
+    coreSetupShoe();
+    uiUpdateFinancials();
+    uiUpdateStatsDisplay();
+    uiEvaluateControlButtons();
+    setAuditorFeedback("", "Restablecimiento completado. Fondo Corporativo inicializado a $10,000.");
+}
+
+// --- INICIALIZACIÓN ---
+coreSetupShoe();
+uiUpdateFinancials();
+uiUpdateStatsDisplay();
+uiEvaluateControlButtons();
+</script>
+</body>
+</html>
